@@ -1,0 +1,196 @@
+-- ⚠️ ใช้ในแมพส่วนตัว/ทดสอบเท่านั้น
+-- 🏃 วิ่งเร็วสุดขีด | ปรับความเร็วเองได้ | มีเมนูสวิตช์เปิด-ปิด
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- ██████ ตัวแปรหลัก ██████
+local Settings = {
+    Enabled = false,           -- เปิด-ปิดวิ่งเร็ว
+    NormalSpeed = 16,          -- ความเร็วปกติ
+    CurrentSpeed = 80,         -- ความเร็วตอนเปิด — เปลี่ยนเลขตรงนี้ได้เลย!
+    MaxSpeed = 500,            -- ความเร็วสูงสุดที่อนุญาต
+    MinSpeed = 16,             -- ความเร็วต่ำสุด
+    ToggleKey = Enum.KeyCode.LeftShift, -- ปุ่มกดค้างเพื่อวิ่งเร็ว
+    UseToggleMode = false       -- false = กดค้าง | true = กดครั้งเดียวเปิด อีกครั้งปิด
+}
+
+local Character, Humanoid, Gui, MainFrame, SpeedInput
+
+-- ██████ ตั้งค่าตัวละคร ██████
+local function SetupCharacter(c)
+    Character = c
+    Humanoid = c:WaitForChild("Humanoid")
+    Humanoid.WalkSpeed = Settings.NormalSpeed
+end
+if Player.Character then SetupCharacter(Player.Character) end
+Player.CharacterAdded:Connect(SetupCharacter)
+
+-- ██████ ตรวจจับการกดปุ่ม ██████
+local KeyDown = false
+UIS.InputBegan:Connect(function(Input, GameProcessed)
+    if GameProcessed then return end
+    if Input.KeyCode == Settings.ToggleKey then
+        if Settings.UseToggleMode then
+            Settings.Enabled = not Settings.Enabled
+            KeyDown = Settings.Enabled
+        else
+            KeyDown = true
+        end
+    end
+end)
+UIS.InputEnded:Connect(function(Input, GameProcessed)
+    if GameProcessed then return end
+    if Input.KeyCode == Settings.ToggleKey and not Settings.UseToggleMode then
+        KeyDown = false
+    end
+end)
+
+-- ██████ อัปเดตความเร็วตลอดเวลา ██████
+RunService.RenderStepped:Connect(function()
+    if not Humanoid then return end
+    if KeyDown or Settings.Enabled then
+        Humanoid.WalkSpeed = Settings.CurrentSpeed
+    else
+        Humanoid.WalkSpeed = Settings.NormalSpeed
+    end
+    -- อัปเดตแสดงค่าในช่องกรอกเลข
+    if SpeedInput then
+        SpeedInput.Text = tostring(Settings.CurrentSpeed)
+    end
+end)
+
+-- ██████ 🖥️ สร้างเมนูปรับความเร็ว ██████
+Gui = Instance.new("ScreenGui")
+Gui.Name = "SpeedController"
+Gui.Parent = PlayerGui
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 260, 0, 160)
+MainFrame.Position = UDim2.new(0.02, 0, 0.5, -80)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+MainFrame.BorderSizePixel = 2
+MainFrame.BorderColor3 = Color3.fromRGB(100, 100, 180)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = Gui
+
+-- หัวข้อ
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(50, 50, 110)
+Title.Text = "🏃 วิ่งเร็ว — ปรับได้"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.Parent = MainFrame
+
+-- ปุ่มเปิด-ปิด
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(1, -10, 0, 35)
+ToggleBtn.Position = UDim2.new(0, 5, 0, 45)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 100)
+ToggleBtn.Text = "⏹ เปิดโหมดกดค้าง: Shift ซ้าย"
+ToggleBtn.TextColor3 = Color3.new(1, 1, 1)
+ToggleBtn.Font = Enum.Font.Gotham
+ToggleBtn.TextSize = 12
+ToggleBtn.AutoLocalize = false
+ToggleBtn.Parent = MainFrame
+ToggleBtn.MouseButton1Click:Connect(function()
+    Settings.UseToggleMode = not Settings.UseToggleMode
+    if Settings.UseToggleMode then
+        ToggleBtn.Text = "✅ เปิด-ปิดด้วยปุ่ม Shift"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 140, 80)
+    else
+        ToggleBtn.Text = "⏹ เปิดโหมดกดค้าง: Shift ซ้าย"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 100)
+    end
+end)
+
+-- ป้ายบอกความเร็ว
+local SpeedLabel = Instance.new("TextLabel")
+SpeedLabel.Size = UDim2.new(0, 120, 0, 30)
+SpeedLabel.Position = UDim2.new(0, 5, 0, 90)
+SpeedLabel.BackgroundTransparency = 1
+SpeedLabel.Text = "ความเร็วปัจจุบัน:"
+SpeedLabel.TextColor3 = Color3.fromRGB(220, 220, 240)
+SpeedLabel.Font = Enum.Font.Gotham
+SpeedLabel.TextSize = 12
+SpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
+SpeedLabel.Parent = MainFrame
+
+-- ช่องกรอกเลขความเร็ว
+SpeedInput = Instance.new("TextBox")
+SpeedInput.Size = UDim2.new(0, 120, 0, 30)
+SpeedInput.Position = UDim2.new(0, 130, 0, 90)
+SpeedInput.BackgroundColor3 = Color3.fromRGB(50, 50, 80)
+SpeedInput.Text = tostring(Settings.CurrentSpeed)
+SpeedInput.TextColor3 = Color3.new(1, 1, 1)
+SpeedInput.Font = Enum.Font.GothamBold
+SpeedInput.TextSize = 13
+SpeedInput.ClearTextOnFocus = false
+SpeedInput.AutoLocalize = false
+SpeedInput.Parent = MainFrame
+-- เมื่อพิมพ์เลขใหม่แล้วกด Enter หรือแตะออกไป
+SpeedInput.FocusLost:Connect(function(enterPressed)
+    local newSpeed = tonumber(SpeedInput.Text)
+    if newSpeed then
+        if newSpeed < Settings.MinSpeed then newSpeed = Settings.MinSpeed end
+        if newSpeed > Settings.MaxSpeed then newSpeed = Settings.MaxSpeed end
+        Settings.CurrentSpeed = newSpeed
+        SpeedInput.Text = tostring(newSpeed)
+        print("✅ ตั้งความเร็วเป็น: " .. Settings.CurrentSpeed)
+    else
+        SpeedInput.Text = tostring(Settings.CurrentSpeed)
+        warn("❌ กรอกเฉพาะตัวเลขเท่านั้น!")
+    end
+end)
+
+-- ปุ่ม + เพิ่มความเร็วทีละ 10
+local PlusBtn = Instance.new("TextButton")
+PlusBtn.Size = UDim2.new(0, 40, 0, 30)
+PlusBtn.Position = UDim2.new(0, 5, 0, 130)
+PlusBtn.BackgroundColor3 = Color3.fromRGB(40, 120, 180)
+PlusBtn.Text = "+10"
+PlusBtn.TextColor3 = Color3.new(1, 1, 1)
+PlusBtn.Font = Enum.Font.GothamBold
+PlusBtn.TextSize = 12
+PlusBtn.AutoLocalize = false
+PlusBtn.Parent = MainFrame
+PlusBtn.MouseButton1Click:Connect(function()
+    Settings.CurrentSpeed = math.min(Settings.CurrentSpeed + 10, Settings.MaxSpeed)
+end)
+
+-- ปุ่ม - ลดความเร็วทีละ 10
+local MinusBtn = Instance.new("TextButton")
+MinusBtn.Size = UDim2.new(0, 40, 0, 30)
+MinusBtn.Position = UDim2.new(0, 55, 0, 130)
+MinusBtn.BackgroundColor3 = Color3.fromRGB(180, 70, 70)
+MinusBtn.Text = "-10"
+MinusBtn.TextColor3 = Color3.new(1, 1, 1)
+MinusBtn.Font = Enum.Font.GothamBold
+MinusBtn.TextSize = 12
+MinusBtn.AutoLocalize = false
+MinusBtn.Parent = MainFrame
+MinusBtn.MouseButton1Click:Connect(function()
+    Settings.CurrentSpeed = math.max(Settings.CurrentSpeed - 10, Settings.MinSpeed)
+end)
+
+-- ป้ายช่วยเหลือ
+local HelpText = Instance.new("TextLabel")
+HelpText.Size = UDim2.new(1, -10, 0, 25)
+HelpText.Position = UDim2.new(0, 5, 0, 135)
+HelpText.BackgroundTransparency = 1
+HelpText.Text = "กดค้าง Shift ซ้าย = วิ่งเร็ว | พิมพ์เลขเองได้เลย!"
+HelpText.TextColor3 = Color3.fromRGB(170, 170, 200)
+HelpText.Font = Enum.Font.Gotham
+HelpText.TextSize = 10
+HelpText.Parent = MainFrame
+
+print("✅ สคริปต์วิ่งเร็วพร้อมใช้งาน!")
+print("🏃 กดค้าง Shift ซ้าย = วิ่งเร็ว")
+print("⚙️ พิมพ์เลขในช่องความเร็วได้เลย กด Enter เพื่อยืนยัน")
